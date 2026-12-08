@@ -339,7 +339,7 @@ function defenderPickUp(room, playerId) {
 
   room.transition = {
     type: 'pick_up',
-    endsAt: Date.now() + 1600,
+    endsAt: Date.now() + 2600,
     defenderIndex: di,
     drawStartIndex: room.attackerIndex,
     nextAttackIndex: nextPlayerIndex(room, room.defenderIndex),
@@ -396,7 +396,7 @@ function completeDefenseSuccess(room) {
 
   room.transition = {
     type: 'defense_success',
-    endsAt: Date.now() + 1600,
+    endsAt: Date.now() + 2600,
     oldDefenderIndex: room.defenderIndex,
     drawStartIndex: room.attackerIndex,
   };

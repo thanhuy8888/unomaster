@@ -1,4 +1,4 @@
-/* Tấn Vegas Table UI Module */
+/* Tấn Las Vegas — Clean, Spacious, Full-Width Casino Table UI */
 window.TanUI = (() => {
   const SUITS = {
     S: { name: 'Bích', symbol: '♠', color: 'black' },
@@ -6,6 +6,15 @@ window.TanUI = (() => {
     D: { name: 'Rô', symbol: '♦', color: 'red' },
     H: { name: 'Cơ', symbol: '♥', color: 'red' },
   };
+
+  function esc(v) {
+    return String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
 
   function cardHtml(card, options = {}, trumpSuit = null) {
     if (!card) return '';
@@ -15,6 +24,7 @@ window.TanUI = (() => {
       suit.color,
       trumpSuit && card.suit === trumpSuit ? 'trump' : '',
       options.playable ? 'playable' : '',
+      options.dimmed ? 'dimmed' : '',
       options.className || '',
     ]
       .filter(Boolean)
@@ -30,27 +40,15 @@ window.TanUI = (() => {
     </${tag}>`;
   }
 
-  function esc(v) {
-    return String(v ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
-  }
-
   function playerById(room, id) {
     return room?.players.find((p) => p.id === id) || null;
   }
 
-  function roleTags(room, player, myId) {
+  function roleTags(room, player) {
     const tags = [];
     if (player.id === room.winnerId) tags.push('<span class="tag tag-green">🏆 Thắng</span>');
     if (player.id === room.attackerId && room.state === 'playing') tags.push('<span class="tag tag-red">🗡️ Tấn</span>');
     if (player.id === room.defenderId && room.state === 'playing') tags.push('<span class="tag tag-blue">🛡️ Đỡ</span>');
-    if (player.id === myId) tags.push('<span class="tag tag-gold">Bạn</span>');
-    if (player.isBot) tags.push('<span class="tag tag-purple">🤖 Bot</span>');
-    if (player.isHost) tags.push('<span class="tag">Chủ bàn</span>');
     if (!player.connected) tags.push('<span class="tag tag-muted">Offline</span>');
     return tags.join('');
   }
@@ -58,14 +56,13 @@ window.TanUI = (() => {
   function renderPlayerChip(room, player, myId) {
     const isTeammate = player.id === room.teammateId;
     const reveal = isTeammate && Array.isArray(room.teammateHand) ? room.teammateHand : null;
-    const isActiveTurn =
+    const isActive =
       room.state === 'playing' &&
       (player.id === room.attackerId || player.id === room.defenderId);
     const classes = [
       'player-chip',
       player.id === myId ? 'me' : '',
-      isTeammate ? 'teammate' : '',
-      isActiveTurn ? 'active-seat' : '',
+      isActive ? 'active-seat' : '',
       !player.connected ? 'offline' : '',
     ]
       .filter(Boolean)
@@ -75,69 +72,21 @@ window.TanUI = (() => {
         <span class="player-name">${esc(player.name)}${isTeammate ? ' 🤝' : ''}</span>
         <span class="hand-count">${player.handCount} lá</span>
       </div>
-      <div class="seat-meta">${roleTags(room, player, myId)}</div>
+      <div class="seat-meta">${roleTags(room, player)}</div>
       ${reveal ? `<div class="chip-hand">${reveal.map((c) => cardHtml(c, { className: 'mini' }, room.trumpSuit)).join('')}</div>` : ''}
     </div>`;
   }
 
-  function getNoticeText(ctx) {
-    const { room, playerId, selectedTargetId, notice } = ctx;
+  function getLastActionText(ctx) {
+    const { room, notice } = ctx;
     if (notice) return notice;
-    if (room.state === 'ended') {
-      const w = playerById(room, room.winnerId);
-      return `🏆 ${w?.name || 'Người chơi'} đã hết bài và chiến thắng!`;
-    }
     if (room.transition) {
       return room.transition.type === 'defense_success'
-        ? '🛡️ Đỡ thành công! Chuẩn bị bốc bài & qua vòng mới...'
-        : '📥 Đã nhặt bài. Chuẩn bị bốc bài & qua vòng mới...';
+        ? '🛡️ Đỡ thành công! Sang vòng mới...'
+        : '📥 Đã nhặt bài! Sang vòng mới...';
     }
-    const attackIds = new Set(room.can.attackCardIds);
-    const defCards = room.can.defenseTargetsByCard || {};
-    const isDefender = room.defenderId === playerId;
-    const hasPlayable = room.hand.some((c) => attackIds.has(c.id) || Boolean(defCards[c.id]));
-    const allDefended = room.table.length > 0 && room.table.every((p) => Boolean(p.defense));
-
-    if (!hasPlayable) {
-      if (isDefender) {
-        if (room.table.length > 0 && !allDefended) {
-          return 'Không có lá đỡ phù hợp — hãy bấm Nhặt bài.';
-        }
-        return 'Đang chờ đối thủ tấn hoặc bỏ lượt...';
-      }
-      if (room.table.length > 0) {
-        return room.passedAttackers.includes(playerId)
-          ? 'Bạn đã bỏ lượt. Đợi người khác tấn hoặc đỡ.'
-          : 'Hết lá tấn phù hợp — hãy bấm Bỏ lượt.';
-      }
-      const atk = playerById(room, room.attackerId);
-      return `Đang chờ ${atk?.name || 'người tấn'} mở bài...`;
-    }
-
-    if (isDefender) {
-      return selectedTargetId
-        ? 'Chọn lá bài sáng trên tay để đỡ cặp đang chọn.'
-        : 'Chọn lá bài sáng để đỡ (hoặc chạm vào cặp bài muốn đỡ trước).';
-    }
-    return room.table.length === 0
-      ? 'Lượt của bạn! Chọn bất kỳ lá bài nào để tấn mở đầu.'
-      : 'Bạn có lá cùng số — có thể tấn thêm hoặc bấm Bỏ lượt.';
-  }
-
-  function renderTurnOrder(room, myId) {
-    if (room.state !== 'playing' || !room.players.length) return '';
-    const startIdx = room.players.findIndex((p) => p.id === room.attackerId);
-    if (startIdx < 0) return '';
-    const n = room.players.length;
-    const ordered = [];
-    for (let k = 0; k < n; k++) ordered.push(room.players[(startIdx + k) % n]);
-    const seq = ordered
-      .map((p) => {
-        const icon = p.id === room.attackerId ? '🗡️ ' : p.id === room.defenderId ? '🛡️ ' : '';
-        return `<span class="turn-name ${p.id === myId ? 'me' : ''}">${icon}${esc(p.name)}</span>`;
-      })
-      .join('<span class="turn-arrow">→</span>');
-    return `<div class="turn-order"><span class="turn-label">Thứ tự:</span> ${seq}</div>`;
+    const last = room.log?.[room.log.length - 1];
+    return last ? last.text : '';
   }
 
   function renderBattlefield(ctx) {
@@ -147,15 +96,14 @@ window.TanUI = (() => {
       return `<div class="winner-banner">
         <div class="winner-trophy">🏆</div>
         <div class="winner-title">${esc(winner?.name || 'Người thắng')} CHIẾN THẮNG!</div>
-        <div class="winner-sub">Đã đánh hết bài trên tay</div>
-        ${room.can.startGame ? `<button id="tan-winner-rematch" class="btn btn-primary" type="button">Chơi ván mới</button>` : ''}
+        ${room.can.startGame ? `<button id="tan-winner-rematch" class="btn btn-primary btn-lg" type="button">🃏 Chơi ván mới</button>` : ''}
       </div>`;
     }
     if (!room.table.length) {
       const attacker = playerById(room, room.attackerId);
       return `<div class="table-waiting">
         <span class="pulse-dot"></span>
-        <span>${esc(attacker?.name || 'Người tấn')} đang chọn lá mở đầu...</span>
+        <span>${esc(attacker?.name || 'Người tấn')} đang mở bài...</span>
       </div>`;
     }
     const defender = playerById(room, room.defenderId);
@@ -180,10 +128,10 @@ window.TanUI = (() => {
     if (ps && ps.toId === playerId) {
       html += `<div class="overlay" id="recv-overlay">
         <div class="modal">
-          <h3>🤝 ${esc(ps.fromName)} muốn gửi bài cho bạn</h3>
+          <h3>🤝 ${esc(ps.fromName)} gửi bài cho bạn</h3>
           <div class="modal-card">${cardHtml(ps.card, {}, room.trumpSuit)}</div>
           <div class="modal-actions">
-            <button id="send-accept" class="btn btn-primary" type="button">Đồng ý nhận</button>
+            <button id="send-accept" class="btn btn-primary" type="button">Nhận</button>
             <button id="send-decline" class="btn btn-ghost" type="button">Từ chối</button>
           </div>
         </div>
@@ -191,7 +139,7 @@ window.TanUI = (() => {
     } else if (ps && ps.fromId === playerId) {
       html += `<div class="overlay">
         <div class="modal">
-          <h3>Đang chờ ${esc(ps.toName)} trả lời…</h3>
+          <h3>Đang chờ ${esc(ps.toName)}...</h3>
           <div class="modal-card">${cardHtml(ps.card, {}, room.trumpSuit)}</div>
           <div class="modal-actions">
             <button id="send-cancel-wait" class="btn btn-ghost" type="button">Hủy gửi</button>
@@ -207,16 +155,15 @@ window.TanUI = (() => {
       html += `<div class="overlay" id="send-overlay">
         <div class="modal">
           <h3>🤝 Gửi bài</h3>
-          <p class="modal-hint">Chọn lá bài muốn gửi:</p>
           <div class="modal-cards">
             ${sendable.map((c) => `<button type="button" class="send-card-pick ${activeCardId === c.id ? 'sel' : ''}" data-send-card="${esc(c.id)}">${cardHtml(c, {}, room.trumpSuit)}</button>`).join('')}
           </div>
-          <p class="modal-hint">Chọn người nhận:</p>
+          <p class="modal-hint">Gửi cho:</p>
           <div class="modal-recipients">
             ${recipients.map((p) => `<button type="button" class="btn ${sendToId === p.id ? 'btn-primary' : 'btn-ghost'}" data-send-to="${esc(p.id)}">${esc(p.name)}</button>`).join('')}
           </div>
           <div class="modal-actions">
-            <button id="send-confirm" class="btn btn-primary" type="button" ${activeCardId && sendToId ? '' : 'disabled'}>Gửi ngay</button>
+            <button id="send-confirm" class="btn btn-primary" type="button" ${activeCardId && sendToId ? '' : 'disabled'}>Gửi</button>
             <button id="send-cancel" class="btn btn-ghost" type="button">Hủy</button>
           </div>
         </div>
@@ -226,11 +173,12 @@ window.TanUI = (() => {
   }
 
   function render(ctx) {
-    const { room, playerId, isDesktop, muted } = ctx;
-    const me = playerById(room, playerId);
-    const noticeText = getNoticeText(ctx);
+    const { room, playerId, muted } = ctx;
     const attackIds = new Set(room.can.attackCardIds);
     const defCards = room.can.defenseTargetsByCard || {};
+    const hasAnyPlayable = room.hand.some((c) => attackIds.has(c.id) || Boolean(defCards[c.id]));
+    const isDefender = room.defenderId === playerId;
+    const isAttacker = room.attackerId === playerId;
 
     const myIndex = room.players.findIndex((p) => p.id === playerId);
     const n = room.players.length;
@@ -252,55 +200,36 @@ window.TanUI = (() => {
       opponentRight = room.players[(myIndex + 3) % n];
     }
 
-    const modeBadge =
-      room.targetPlayers === 2
-        ? 'Đấu đôi'
-        : room.targetPlayers === 3
-          ? 'Bàn 3'
-          : room.noTeammate
-            ? 'Bàn 4 (Cá nhân)'
-            : 'Bàn 4 (Chéo cánh)';
-
-    const actionsHtml = `
-      <button id="pass-attack" class="btn btn-amber" type="button" ${room.can.passAttack ? '' : 'disabled'}>Bỏ lượt</button>
-      <button id="pick-up" class="btn btn-danger" type="button" ${room.can.pickUp ? '' : 'disabled'}>Nhặt bài</button>
-      ${room.can.sendableCardIds?.length ? '<button id="send-card" class="btn btn-cyan" type="button">🤝 Gửi bài</button>' : ''}
-      ${room.state === 'ended' && room.can.startGame ? '<button id="new-game" class="btn btn-primary" type="button">Ván mới</button>' : ''}
-    `;
+    const suitInfo = SUITS[room.trumpSuit] || { symbol: '', color: 'black' };
+    const lastText = getLastActionText(ctx);
 
     return `
       <header class="topbar">
         <div class="room-title">
           <span class="game-badge badge-tan">🃏 TẤN LAS VEGAS</span>
           <span class="pill pill-code">Bàn ${esc(room.id)}</span>
-          <span class="pill">${modeBadge}</span>
+          <span class="pill">Chủ: <strong class="suit-inline ${suitInfo.color}">${esc(suitInfo.symbol)} ${esc(room.trumpSuitName)}</strong></span>
         </div>
         <div class="button-row">
           <button id="toggle-mute" class="btn btn-icon" type="button" title="Bật/Tắt âm thanh">${muted ? '🔇' : '🔊'}</button>
-          <button id="copy-link" class="btn btn-ghost hide-sm" type="button">🔗 Mời bạn</button>
+          <button id="copy-link" class="btn btn-ghost hide-sm" type="button">🔗 Mời</button>
           <button id="leave-room-game" class="btn btn-danger" type="button">Rời bàn</button>
         </div>
       </header>
 
-      <section class="game-layout">
+      <section class="game-layout-full">
         <div class="table-panel felt-tan ${n === 4 ? 'table-4-players' : n === 3 ? 'table-3-players' : 'table-2-players'}">
           <div class="table-seat seat-top">${opponentTop ? renderPlayerChip(room, opponentTop, playerId) : ''}</div>
           ${n >= 3 ? `
             <div class="table-seat seat-left">${opponentLeft ? renderPlayerChip(room, opponentLeft, playerId) : ''}</div>
             <div class="table-seat seat-right">${opponentRight ? renderPlayerChip(room, opponentRight, playerId) : ''}</div>
           ` : ''}
-          <div class="table-seat seat-bottom">${me ? renderPlayerChip(room, me, playerId) : ''}</div>
-
-          <div class="game-status-bar">
-            <div class="status-item"><span>Chủ:</span> <strong class="suit-icon ${room.trumpSuit === 'H' || room.trumpSuit === 'D' ? 'red' : ''}">${esc(room.trumpSuitName)} ${esc(SUITS[room.trumpSuit]?.symbol || '')}</strong></div>
-            <div class="status-item"><span>Nọc:</span> <strong>${room.stockCount}</strong></div>
-            <div class="status-item"><span>Bỏ:</span> <strong>${room.discardCount}</strong></div>
-            <div class="status-item"><span>Vòng:</span> <strong>${room.round || 0}</strong></div>
-            <div class="status-item"><span>Lượt:</span> <strong>${room.table.length}/${room.attackLimit}</strong></div>
-          </div>
 
           <div class="center-table">
-            ${renderTurnOrder(room, playerId)}
+            ${lastText && room.state === 'playing' ? `
+              <div class="action-callout tan-callout">${esc(lastText)}</div>
+            ` : ''}
+
             <div class="center-table-layout">
               <div class="table-piles">
                 <div class="deck-pile">
@@ -312,61 +241,40 @@ window.TanUI = (() => {
                     </div>` : ''}
                   ${room.trumpCard ? `<div class="trump-card-visual">${cardHtml(room.trumpCard, { className: 'trump-card-rotated' }, room.trumpSuit)}</div>` : ''}
                 </div>
-                ${room.discardCount > 0 ? `
-                  <div class="discard-pile">
-                    <div class="discard-cards-stack">
-                      <div class="deck-card-back discard-bottom-card"></div>
-                      <div class="deck-card-back discard-top-card"><span class="discard-count-badge">${room.discardCount}</span></div>
-                    </div>
-                  </div>` : ''}
               </div>
               <div class="battlefield-container">${renderBattlefield(ctx)}</div>
             </div>
           </div>
 
-          <section class="hand-panel">
-            <div class="hand-title">
-              <span>Bài trên tay (${room.hand.length} lá)</span>
-              <div class="quick-emojis">
-                ${['🔥', '😂', '😱', '👏', '💀'].map((em) => `<button type="button" class="emoji-btn" data-emoji="${em}">${em}</button>`).join('')}
+          <section class="hand-panel tan-hand-panel ${hasAnyPlayable ? 'my-turn-glow' : ''}">
+            <div class="hand-bar-clean">
+              <div class="my-uno-meta">
+                ${isDefender && room.state === 'playing'
+                  ? '<span class="tag tag-blue">🛡️ Bạn đang đỡ</span>'
+                  : isAttacker && room.state === 'playing'
+                    ? '<span class="tag tag-red">🗡️ Bạn tấn</span>'
+                    : ''}
+                <span class="tan-count-pill">${room.hand.length} lá</span>
+              </div>
+
+              <div class="uno-action-bar-inline">
+                ${room.can.passAttack ? '<button id="pass-attack" class="btn btn-amber" type="button">Bỏ lượt</button>' : ''}
+                ${room.can.pickUp ? '<button id="pick-up" class="btn btn-danger" type="button">Nhặt bài</button>' : ''}
+                ${room.can.sendableCardIds?.length ? '<button id="send-card" class="btn btn-cyan" type="button">🤝 Gửi bài</button>' : ''}
+                ${room.state === 'ended' && room.can.startGame ? '<button id="new-game" class="btn btn-primary" type="button">Ván mới</button>' : ''}
               </div>
             </div>
+
             <div class="hand">
-              ${room.hand.map((c) => cardHtml(c, { button: true, playable: attackIds.has(c.id) || Boolean(defCards[c.id]) }, room.trumpSuit)).join('')}
+              ${room.hand
+                .map((c) => {
+                  const playable = attackIds.has(c.id) || Boolean(defCards[c.id]);
+                  return cardHtml(c, { button: true, playable, dimmed: hasAnyPlayable && !playable }, room.trumpSuit);
+                })
+                .join('')}
             </div>
-            ${!isDesktop ? `
-              <div class="actions">${actionsHtml}</div>
-              <div class="notice">${esc(noticeText)}</div>
-            ` : ''}
           </section>
         </div>
-
-        <aside class="side-panel">
-          <div class="trump-box">
-            ${room.trumpCard ? cardHtml(room.trumpCard, {}, room.trumpSuit) : '<div class="empty-trump">Hết nọc</div>'}
-            <div class="stats">
-              <div>Chất chủ: <strong>${esc(room.trumpSuitName)} ${esc(SUITS[room.trumpSuit]?.symbol || '')}</strong></div>
-              <div>Nọc: <strong>${room.stockCount}</strong> lá</div>
-              <div>Bỏ: <strong>${room.discardCount}</strong> lá</div>
-              <div>Vòng: <strong>${room.round || 0}</strong></div>
-              <div>Tấn: <strong>${room.table.length}/${room.attackLimit}</strong></div>
-            </div>
-          </div>
-
-          ${isDesktop ? `
-            <div class="side-actions-panel">
-              <div class="notice-box">${esc(noticeText)}</div>
-              <div class="actions vertical-actions">${actionsHtml}</div>
-            </div>
-          ` : ''}
-
-          <div class="log">
-            <h3>Diễn biến</h3>
-            <ul class="log-list">
-              ${room.log.slice().reverse().map((item) => `<li>${esc(item.text)}</li>`).join('')}
-            </ul>
-          </div>
-        </aside>
       </section>
       ${renderSendOverlays(ctx)}
     `;
@@ -405,11 +313,9 @@ window.TanUI = (() => {
           emit('tan:defense', { cardId, targetPairId });
           return;
         }
-        setState({ notice: 'Lá này chưa đánh được ở lượt hiện tại.' });
       });
     });
 
-    // Send card modals
     document.querySelector('#send-card')?.addEventListener('click', () => {
       setState({ showSendPicker: true, sendCardId: null, sendToId: null });
     });

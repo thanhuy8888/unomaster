@@ -240,14 +240,24 @@ function scheduleRoomAutomation(room, onBroadcast) {
     timers.sendExpire = null;
   }
 
-  // 3. Bot AI turn scheduler
+  // 3. Bot AI turn scheduler (relaxed pacing so humans can easily follow every play)
   if (timers.bot) {
     clearTimeout(timers.bot);
     timers.bot = null;
   }
   const hasBot = room.players.some((p) => p.isBot);
   if (hasBot && room.state === 'playing' && !room.transition) {
-    const botDelay = room.gameType === 'uno' ? 950 : 850;
+    let botDelay = room.gameType === 'uno' ? 1900 : 1700;
+    if (
+      room.gameType === 'uno' &&
+      room.lastEvent &&
+      ['stack', 'swap', 'rotate', 'discard_all', 'skip_all', 'roulette_done', 'eliminated', 'penalty_draw'].includes(
+        room.lastEvent.type
+      ) &&
+      Date.now() - room.lastEvent.at < 2400
+    ) {
+      botDelay = 2600;
+    }
     timers.bot = setTimeout(() => {
       timers.bot = null;
       const current = getRoom(room.id);
