@@ -20,6 +20,7 @@ const DEFAULT_ADMIN = {
 let pool = null;
 let dbReady = false;
 let dbMode = 'json';
+let dbError = null;
 let initPromise = null;
 
 // Local JSON fallback store
@@ -99,19 +100,34 @@ async function initDb() {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    const dbUrl = (process.env.DATABASE_URL || '').trim();
-    if (dbUrl) {
+    const rawUrl = (process.env.DATABASE_URL || '').trim();
+    if (rawUrl) {
       try {
         const { Pool } = require('pg');
         const isLocalDb =
-          /@(localhost|127\.0\.0\.1)(:|\/)/.test(dbUrl) || /sslmode=disable/i.test(dbUrl);
+          /@(localhost|127\.0\.0\.1)(:|\/)/.test(rawUrl) || /sslmode=disable/i.test(rawUrl);
+
+        // Strip sslmode from query string so pg-connection-string does not override ssl.rejectUnauthorized=false
+        let cleanUrl = rawUrl;
+        try {
+          const parsed = new URL(rawUrl);
+          parsed.searchParams.delete('sslmode');
+          cleanUrl = parsed.toString();
+        } catch {
+          // keep rawUrl if non-standard
+        }
 
         pool = new Pool({
-          connectionString: dbUrl,
+          connectionString: cleanUrl,
           ssl: isLocalDb ? false : { rejectUnauthorized: false },
           max: 10,
-          idleTimeoutMillis: 30000,
-          connectionTimeoutMillis: 10000,
+          idleTimeoutMillis: 25000,
+          connectionTimeoutMillis: 12000,
+        });
+
+        // Prevent unhandled error crashes when Supabase/Neon pooler drops idle sockets
+        pool.on('error', (err) => {
+          console.error('[DB] Idle client error:', err.message);
         });
 
         await pool.query(`
@@ -149,13 +165,20 @@ async function initDb() {
         );
 
         dbMode = 'postgres';
+        dbError = null;
         dbReady = true;
         console.log('[DB] ✅ Đã kết nối PostgreSQL và khởi tạo bảng accounts/sessions.');
         return dbMode;
       } catch (err) {
-        console.error('[DB] ❌ Lỗi kết nối PostgreSQL, tạm dùng lưu file local:', err.message);
+        dbError = err.message || String(err);
+        console.error('[DB] ❌ Lỗi kết nối PostgreSQL, tạm dùng lưu file local:', dbError);
+        if (pool) {
+          pool.end().catch(() => {});
+        }
         pool = null;
       }
+    } else {
+      dbError = 'DATABASE_URL chưa được cấu hình';
     }
 
     loadJsonStore();
@@ -169,6 +192,10 @@ async function initDb() {
 
 function getDbStatus() {
   return dbMode;
+}
+
+function getDbError() {
+  return dbError;
 }
 
 function rowToAccount(row) {
@@ -330,6 +357,7 @@ module.exports = {
   makeId,
   initDb,
   getDbStatus,
+  getDbError,
   publicAccount,
   getAccountByToken,
   destroySession,

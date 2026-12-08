@@ -88,15 +88,24 @@
   /* ── REST Auth API ──────────────────────────────────────────────────── */
 
   async function apiAuth(endpoint, payload = null) {
-    const opts = {
-      method: payload ? 'POST' : 'GET',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-    };
-    if (state.token) opts.headers['X-Auth-Token'] = state.token;
-    if (payload) opts.body = JSON.stringify(payload);
-    const res = await fetch(endpoint, opts);
-    return res.json();
+    try {
+      const opts = {
+        method: payload ? 'POST' : 'GET',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+      };
+      if (state.token) opts.headers['X-Auth-Token'] = state.token;
+      if (payload) opts.body = JSON.stringify(payload);
+      const res = await fetch(endpoint, opts);
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        return { ok: false, message: `Máy chủ phản hồi lỗi (HTTP ${res.status}).` };
+      }
+    } catch {
+      return { ok: false, message: 'Không kết nối được máy chủ. Vui lòng thử lại.' };
+    }
   }
 
   /* ── Socket.IO Connection ───────────────────────────────────────────── */
@@ -297,7 +306,7 @@
               ` : ''}
               <div class="field">
                 <label for="auth-password">Mật khẩu</label>
-                <input id="auth-password" type="password" minlength="6" autocomplete="${tab === 'register' ? 'new-password' : 'current-password'}" placeholder="Tối thiểu 6 ký tự" required />
+                <input id="auth-password" type="password" ${tab === 'register' ? 'minlength="6"' : ''} autocomplete="${tab === 'register' ? 'new-password' : 'current-password'}" placeholder="${tab === 'register' ? 'Tối thiểu 6 ký tự' : 'Nhập mật khẩu'}" required />
               </div>
               <button class="btn btn-primary btn-lg" type="submit">${tab === 'register' ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
             </form>

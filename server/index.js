@@ -59,10 +59,12 @@ function createServerApp() {
     pingTimeout: 20000,
   });
 
-  app.get('/healthz', (_req, res) => {
+  app.get('/healthz', async (_req, res) => {
+    await auth.initDb();
     res.json({
       ok: true,
       db: auth.getDbStatus(),
+      dbError: auth.getDbError(),
       uptime: process.uptime(),
       rooms: rooms.listPublicRooms().length,
     });
