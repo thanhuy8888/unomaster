@@ -492,9 +492,11 @@ function playCard(room, playerId, cardId, options = {}) {
     case 'draw4_color': {
       room.pendingDraw += card.drawValue;
       room.pendingDrawMin = card.drawValue;
-      setLastEvent(room, 'stack', `🔥 Cộng dồn lên +${room.pendingDraw}!`, {
+      setLastEvent(room, 'stack', `🔥 ${player.name} +${card.drawValue} → Tổng +${room.pendingDraw}!`, {
         color: room.activeColor,
+        added: card.drawValue,
         amount: room.pendingDraw,
+        mega: room.pendingDraw >= 10,
       });
       pushLog(room, `🔥 Cộng dồn rút bài lên +${room.pendingDraw}!`);
       advanceTurn(room, 1);
@@ -522,14 +524,15 @@ function playCard(room, playerId, cardId, options = {}) {
         room.activeColor = chosenColor;
         const icon = card.drawValue >= 10 ? '💣' : card.drawValue >= 6 ? '⚡' : '🔥';
         pushLog(room, `${icon} ${player.name} tung ${cardLabel(card)} → màu ${COLOR_NAMES[chosenColor]} (Cộng dồn +${room.pendingDraw})!`);
-        setLastEvent(room, 'stack', `${icon} WILD +${card.drawValue}! Tổng cộng dồn: +${room.pendingDraw}`, {
+        setLastEvent(room, 'stack', `${icon} ${player.name} +${card.drawValue} → Tổng +${room.pendingDraw}!`, {
           color: chosenColor,
+          added: card.drawValue,
           amount: room.pendingDraw,
-          mega: card.drawValue >= 6,
+          mega: card.drawValue >= 6 || room.pendingDraw >= 10,
         });
         advanceTurn(room, 1);
       } else {
-        room.pendingAction = { type: 'choose_color', playerId: player.id, cardValue: card.value };
+        room.pendingAction = { type: 'choose_color', playerId: player.id, cardValue: card.value, added: card.drawValue };
       }
       return;
     }
@@ -543,13 +546,16 @@ function playCard(room, playerId, cardId, options = {}) {
       if (chosenColor) {
         room.activeColor = chosenColor;
         pushLog(room, `⇄🔥 ${player.name} tung Wild Đổi chiều +4 → màu ${COLOR_NAMES[chosenColor]} (Tổng +${room.pendingDraw})!`);
-        setLastEvent(room, 'stack', `⇄🔥 Đổi chiều +4! Tổng cộng dồn: +${room.pendingDraw}`, {
+        setLastEvent(room, 'stack', `⇄🔥 ${player.name} Đổi chiều +4 → Tổng +${room.pendingDraw}!`, {
           color: chosenColor,
+          added: 4,
           amount: room.pendingDraw,
+          mega: room.pendingDraw >= 10,
+          reversed: true,
         });
         advanceTurn(room, 1);
       } else {
-        room.pendingAction = { type: 'choose_color', playerId: player.id, cardValue: card.value };
+        room.pendingAction = { type: 'choose_color', playerId: player.id, cardValue: card.value, added: 4 };
       }
       return;
     }
@@ -658,6 +664,7 @@ function chooseColor(room, playerId, color) {
     if (room.pendingDraw > 0) {
       setLastEvent(room, 'stack', `🔥 Màu ${COLOR_NAMES[color]} — Cộng dồn +${room.pendingDraw}!`, {
         color,
+        added: pa.added || room.pendingDrawMin,
         amount: room.pendingDraw,
         mega: room.pendingDraw >= 6,
       });
@@ -694,6 +701,7 @@ function chooseColor(room, playerId, color) {
     );
     setLastEvent(room, 'roulette_done', `🎡 ${target.name} rút ${revealed.length} lá cho tới màu ${COLOR_NAMES[color]}!`, {
       color,
+      targetId: target.id,
       amount: revealed.length,
       revealed: revealed.slice(-8),
     });
@@ -745,6 +753,7 @@ function drawAction(room, playerId) {
 
     pushLog(room, `💥 ${cur.name} nhận phạt rút ${cards.length} lá và mất lượt!`);
     setLastEvent(room, 'penalty_draw', `💥 ${cur.name} rút +${cards.length} lá!`, {
+      targetId: cur.id,
       amount: cards.length,
       color: room.activeColor,
     });

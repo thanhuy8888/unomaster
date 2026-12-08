@@ -107,25 +107,44 @@ window.VegasSound = (() => {
     } catch { /* ignore */ }
   }
 
-  function playStackImpact(mega = false) {
+  function playStackImpact(mega = false, ultra = false) {
     const c = getCtx();
     if (!c) return;
     try {
       const t = c.currentTime;
-      const freqs = mega ? [220, 330, 440, 660] : [260, 390, 520];
+      // Punchy bass boom for mega/ultra combos (+6, +10, +20+)
+      if (mega || ultra) {
+        const sub = c.createOscillator();
+        const sg = c.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(ultra ? 150 : 120, t);
+        sub.frequency.exponentialRampToValueAtTime(36, t + (ultra ? 0.35 : 0.24));
+        sg.gain.setValueAtTime(ultra ? 0.42 : 0.32, t);
+        sg.gain.exponentialRampToValueAtTime(0.001, t + (ultra ? 0.38 : 0.26));
+        sub.connect(sg);
+        sg.connect(c.destination);
+        sub.start(t);
+        sub.stop(t + 0.4);
+      }
+
+      const freqs = ultra
+        ? [261.6, 329.6, 392, 523.25, 659.25, 784]
+        : mega
+          ? [220, 330, 440, 660]
+          : [260, 390, 520];
       freqs.forEach((f, idx) => {
         const osc = c.createOscillator();
         const g = c.createGain();
-        osc.type = mega ? 'sawtooth' : 'triangle';
+        osc.type = ultra ? 'sawtooth' : mega ? 'triangle' : 'sine';
         const start = t + idx * 0.045;
         osc.frequency.setValueAtTime(f, start);
-        osc.frequency.exponentialRampToValueAtTime(f * 1.15, start + 0.14);
-        g.gain.setValueAtTime(mega ? 0.14 : 0.16, start);
-        g.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.18, start + 0.16);
+        g.gain.setValueAtTime(ultra ? 0.14 : mega ? 0.18 : 0.16, start);
+        g.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
         osc.connect(g);
         g.connect(c.destination);
         osc.start(start);
-        osc.stop(start + 0.2);
+        osc.stop(start + 0.24);
       });
     } catch { /* ignore */ }
   }

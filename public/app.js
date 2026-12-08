@@ -174,18 +174,18 @@
     });
 
     socket.on('room:state', (room) => {
-      handleSoundTriggers(state._prevRoom, room);
+      const prev = state._prevRoom;
       state._prevRoom = state.room;
       state.room = room;
       state.playerId = room.playerId;
       state.notice = '';
-      // Clear local pickers if game state moved on
       if (room.state !== 'playing') {
         state.unoPendingWildCard = null;
         state.unoPendingSwapCard = null;
         state.showSendPicker = false;
       }
       render(true);
+      handleSoundAndFxTriggers(prev, room);
     });
 
     socket.on('room:left', () => {
@@ -221,26 +221,89 @@
     state.socket.emit(event, payload);
   }
 
-  function handleSoundTriggers(oldRoom, newRoom) {
+  function handleSoundAndFxTriggers(oldRoom, newRoom) {
     if (!newRoom) return;
+    const fx = window.UnoFX;
+
     if (oldRoom && oldRoom.state !== 'ended' && newRoom.state === 'ended') {
       window.VegasSound.playWin();
+      fx?.confettiExplosion();
       return;
     }
+
     if (newRoom.gameType === 'uno' && newRoom.lastEvent && newRoom.lastEvent.id !== state._lastEventId) {
       state._lastEventId = newRoom.lastEvent.id;
-      const t = newRoom.lastEvent.type;
-      if (t === 'stack') window.VegasSound.playStackImpact(Boolean(newRoom.lastEvent.mega));
-      else if (t === 'uno_shout') window.VegasSound.playUnoShout();
-      else if (t === 'eliminated' || t === 'uno_catch' || t === 'penalty_draw') window.VegasSound.playStackImpact(false);
-      else if (['reverse', 'skip', 'skip_all', 'swap', 'rotate', 'discard_all', 'roulette_done'].includes(t)) {
+      const ev = newRoom.lastEvent;
+      const t = ev.type;
+
+      if (t === 'stack') {
+        const total = Number(ev.amount || newRoom.pendingDraw || 0);
+        const added = Number(ev.added || 0);
+        window.VegasSound.playStackImpact(total >= 6 || added >= 6, total >= 20);
+        fx?.stackBurst({ added, total, color: ev.color || newRoom.activeColor, reversed: Boolean(ev.reversed) });
+      } else if (t === 'penalty_draw') {
+        const amt = Number(ev.amount || 2);
+        window.VegasSound.playStackImpact(amt >= 6, amt >= 20);
+        fx?.shakeTable(amt >= 10);
+        if (ev.targetId) fx?.flyCardsToPlayer(ev.targetId, state.playerId, amt, true);
+      } else if (t === 'roulette_done') {
         window.VegasSound.playSpecial();
+        fx?.centerStamp({ icon: '🎡', title: `ROULETTE +${ev.amount || 1}!`, theme: ev.color || 'purple' });
+        if (ev.targetId) fx?.flyCardsToPlayer(ev.targetId, state.playerId, Number(ev.amount || 3), true);
+      } else if (t === 'uno_shout') {
+        window.VegasSound.playUnoShout();
+        fx?.centerStamp({ icon: '📢', title: 'UNO!!', subtitle: ev.text, theme: 'gold' });
+      } else if (t === 'uno_catch') {
+        window.VegasSound.playStackImpact(false);
+        fx?.centerStamp({ icon: '🚨', title: 'BẮT UNO +2!', theme: 'red' });
+        if (ev.targetId) fx?.flyCardsToPlayer(ev.targetId, state.playerId, 2, true);
+      } else if (t === 'reverse') {
+        window.VegasSound.playSpecial();
+        fx?.reverseSwirl(newRoom.direction);
+      } else if (t === 'skip') {
+        window.VegasSound.playSpecial();
+        fx?.centerStamp({ icon: '⊘', title: 'CẤM LƯỢT!', theme: ev.color || 'red' });
+      } else if (t === 'skip_all') {
+        window.VegasSound.playUnoShout();
+        fx?.centerStamp({ icon: '⚡', title: 'CẤM CẢ BÀN!', subtitle: 'Đi tiếp lượt ngay!', theme: ev.color || 'gold' });
+      } else if (t === 'discard_all') {
+        window.VegasSound.playSpecial();
+        fx?.centerStamp({ icon: '⊞', title: 'BỎ HẾT MÀU!', theme: ev.color || 'blue' });
+      } else if (t === 'swap') {
+        window.VegasSound.playSpecial();
+        fx?.centerStamp({ icon: '🔀', title: 'ĐỔI BÀI!', subtitle: ev.text, theme: 'purple' });
+      } else if (t === 'rotate') {
+        window.VegasSound.playSpecial();
+        fx?.reverseSwirl(newRoom.direction);
+        fx?.centerStamp({ icon: '🌀', title: 'XOAY BÀI CẢ BÀN!', theme: 'blue' });
+      } else if (t === 'eliminated') {
+        window.VegasSound.playStackImpact(true, true);
+        fx?.shakeTable(true);
+        fx?.centerStamp({ icon: '💀', title: 'BỊ LOẠI (25 LÁ)!', subtitle: ev.text, theme: 'red' });
       }
+      return;
     }
+
     if (newRoom.gameType === 'tan' && oldRoom && newRoom.state === 'playing' && oldRoom.state === 'playing') {
       const countCards = (r) => (r.table || []).reduce((s, p) => s + (p.attack ? 1 : 0) + (p.defense ? 1 : 0), 0);
       if (countCards(newRoom) > countCards(oldRoom)) {
         window.VegasSound.playCardSlap();
+        // Check if newest card played is a Trump card
+        const lastPair = newRoom.table[newRoom.table.length - 1];
+        const newestCard = lastPair?.defense || lastPair?.attack;
+        if (newestCard && newestCard.suit === newRoom.trumpSuit) {
+          fx?.centerStamp({ icon: '✨', title: `BÀI CHỦ ${newestCard.text || ''}`, theme: 'gold' });
+        }
+      }
+      if (!oldRoom.transition && newRoom.transition) {
+        if (newRoom.transition.type === 'defense_success') {
+          window.VegasSound.playUnoShout();
+          fx?.centerStamp({ icon: '🛡️', title: 'ĐỠ THÀNH CÔNG!', theme: 'green' });
+        } else if (newRoom.transition.type === 'pick_up') {
+          window.VegasSound.playStackImpact(false);
+          fx?.centerStamp({ icon: '📥', title: 'NHẶT BÀI!', theme: 'red' });
+          if (newRoom.defenderId) fx?.flyCardsToPlayer(newRoom.defenderId, state.playerId, countCards(oldRoom) || 2, false);
+        }
       }
     }
   }

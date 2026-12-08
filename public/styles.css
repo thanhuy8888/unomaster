@@ -1624,3 +1624,272 @@ body.theme-tan .modal {
   .uno-seat { min-width: 132px; flex: 1 1 136px; padding: 8px 10px; }
   .action-callout { font-size: 14px; padding: 8px 16px; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   60FPS VISUAL FX LAYER (+4 / +10 / +20 COMBOS, FLYING CARDS, CONFETTI)
+   ════════════════════════════════════════════════════════════════════════ */
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 3500;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fx-shake {
+  animation: fxShake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+.fx-shake-heavy {
+  animation: fxShakeHeavy 540ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes fxShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-6px, 3px, 0); }
+  40% { transform: translate3d(6px, -3px, 0); }
+  60% { transform: translate3d(-4px, 2px, 0); }
+  80% { transform: translate3d(4px, -2px, 0); }
+}
+@keyframes fxShakeHeavy {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0); }
+  15% { transform: translate3d(-11px, 5px, 0) rotate(-0.8deg); }
+  30% { transform: translate3d(11px, -6px, 0) rotate(0.8deg); }
+  45% { transform: translate3d(-9px, 4px, 0) rotate(-0.5deg); }
+  60% { transform: translate3d(8px, -4px, 0) rotate(0.5deg); }
+  75% { transform: translate3d(-4px, 2px, 0) rotate(-0.2deg); }
+}
+
+/* Shockwave Ring */
+.fx-shockwave {
+  position: fixed;
+  width: 60px;
+  height: 60px;
+  margin-left: -30px;
+  margin-top: -30px;
+  border-radius: 50%;
+  border: 6px solid #facc15;
+  animation: fxShockwave 740ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.fx-shockwave.big {
+  border-width: 10px;
+  animation-name: fxShockwaveBig;
+}
+@keyframes fxShockwave {
+  0% { transform: scale(0.4); opacity: 0.95; }
+  100% { transform: scale(5.2); opacity: 0; }
+}
+@keyframes fxShockwaveBig {
+  0% { transform: scale(0.4); opacity: 1; }
+  100% { transform: scale(8.5); opacity: 0; }
+}
+
+/* Sparks */
+.fx-spark {
+  position: fixed;
+  border-radius: 50%;
+  box-shadow: 0 0 12px currentColor;
+  animation: fxSpark 800ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes fxSpark {
+  0% { transform: translate3d(0, 0, 0) scale(1.2); opacity: 1; }
+  100% { transform: translate3d(var(--dx), var(--dy), 0) scale(0.15); opacity: 0; }
+}
+
+/* Added Card Chip (+4, +6, +10) slamming into total */
+.fx-add-chip {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 28px;
+  font-weight: 900;
+  color: #fff;
+  background: linear-gradient(135deg, #f97316, #ef4444);
+  border: 3px solid #fef08a;
+  box-shadow: 0 10px 26px rgba(239, 68, 68, 0.5);
+  animation: fxAddSlam 860ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+.fx-add-chip.mega {
+  font-size: 36px;
+  background: linear-gradient(135deg, #dc2626, #7c3aed);
+}
+@keyframes fxAddSlam {
+  0% { transform: translate(-50%, 70px) scale(0.5); opacity: 0; }
+  35% { transform: translate(-50%, -68px) scale(1.22); opacity: 1; }
+  75% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+}
+
+/* Hero Stack Counter (+4, +10, +20!!) */
+.fx-stack-hero {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 32px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #ef4444, #f97316);
+  border: 4px solid #fef08a;
+  color: #fff;
+  box-shadow: 0 20px 55px rgba(239, 68, 68, 0.55);
+  animation: fxStackPop 1240ms cubic-bezier(0.18, 0.92, 0.3, 1.1) forwards;
+}
+.fx-stack-hero.mega {
+  padding: 18px 40px;
+  background: linear-gradient(135deg, #b91c1c 0%, #ef4444 45%, #f59e0b 100%);
+  box-shadow: 0 0 60px rgba(250, 204, 21, 0.75), 0 24px 60px rgba(185, 28, 28, 0.6);
+  animation-duration: 1520ms;
+}
+.fx-stack-hero.ultra {
+  padding: 22px 48px;
+  background: linear-gradient(135deg, #7c3aed 0%, #ef4444 42%, #f59e0b 75%, #10b981 100%);
+  border: 5px solid #ffffff;
+  box-shadow: 0 0 80px rgba(250, 204, 21, 0.9), 0 24px 70px rgba(124, 58, 237, 0.65);
+  animation-duration: 1820ms;
+}
+.fx-stack-tag {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #fef08a;
+}
+.fx-stack-num {
+  font-family: 'Outfit', sans-serif;
+  font-size: 62px;
+  line-height: 0.98;
+  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+}
+.fx-stack-hero.mega .fx-stack-num { font-size: 76px; }
+.fx-stack-hero.ultra .fx-stack-num { font-size: 92px; color: #fef08a; }
+.fx-stack-math {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 800;
+  opacity: 0.95;
+}
+@keyframes fxStackPop {
+  0% { transform: translate(-50%, -50%) scale(0.25) rotate(-10deg); opacity: 0; }
+  22% { transform: translate(-50%, -50%) scale(1.16) rotate(3deg); opacity: 1; }
+  36% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+  78% { transform: translate(-50%, -55%) scale(1.03); opacity: 1; }
+  100% { transform: translate(-50%, -78%) scale(0.86); opacity: 0; }
+}
+
+/* Flying Penalty Cards */
+.fx-fly-card {
+  position: fixed;
+  width: 48px;
+  height: 68px;
+  border-radius: 9px;
+  border: 2.5px solid #fff;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.35);
+  animation: fxFlyCard 640ms cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+}
+.fx-fly-uno {
+  background: radial-gradient(circle at 50% 45%, #ef4444 0%, #991b1b 70%);
+}
+.fx-fly-tan {
+  background: repeating-linear-gradient(45deg, #be123c 0 6px, #881337 6px 12px);
+}
+@keyframes fxFlyCard {
+  0% { transform: translate3d(0, 0, 0) scale(1.05) rotate(0deg); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate3d(var(--tx), var(--ty), 0) scale(0.45) rotate(var(--rot)); opacity: 0; }
+}
+
+.fx-victim-badge {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: #ef4444;
+  border: 3px solid #fef08a;
+  color: #fff;
+  font-family: 'Outfit', sans-serif;
+  font-size: 22px;
+  font-weight: 900;
+  box-shadow: 0 10px 24px rgba(239, 68, 68, 0.5);
+  animation: fxVictimPop 1400ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+.fx-victim-badge.mega { font-size: 30px; background: linear-gradient(135deg, #dc2626, #f97316); }
+@keyframes fxVictimPop {
+  0% { transform: translate(-50%, 10px) scale(0.5); opacity: 0; }
+  25% { transform: translate(-50%, -18px) scale(1.15); opacity: 1; }
+  80% { transform: translate(-50%, -32px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -56px) scale(0.9); opacity: 0; }
+}
+
+/* Reverse / Rotate Swirl */
+.fx-swirl {
+  position: fixed;
+  width: 150px;
+  height: 150px;
+  margin-left: -75px;
+  margin-top: -75px;
+  border-radius: 50%;
+  border: 7px dashed rgba(254, 240, 138, 0.95);
+  display: grid;
+  place-items: center;
+  font-size: 62px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 4px 16px rgba(15, 23, 42, 0.45);
+  animation: fxSwirlCW 1080ms cubic-bezier(0.22, 0.85, 0.32, 1) forwards;
+}
+.fx-swirl.ccw { animation-name: fxSwirlCCW; }
+@keyframes fxSwirlCW {
+  0% { transform: scale(0.3) rotate(0deg); opacity: 0; }
+  30% { transform: scale(1.15) rotate(180deg); opacity: 1; }
+  80% { transform: scale(1) rotate(360deg); opacity: 0.9; }
+  100% { transform: scale(1.4) rotate(450deg); opacity: 0; }
+}
+@keyframes fxSwirlCCW {
+  0% { transform: scale(0.3) rotate(0deg); opacity: 0; }
+  30% { transform: scale(1.15) rotate(-180deg); opacity: 1; }
+  80% { transform: scale(1) rotate(-360deg); opacity: 0.9; }
+  100% { transform: scale(1.4) rotate(-450deg); opacity: 0; }
+}
+
+/* Center Action Stamp (UNO!, Skip, Discard All, Swap, Trump, Defense Success) */
+.fx-stamp {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 14px 28px;
+  border-radius: 22px;
+  color: #fff;
+  border: 3.5px solid #fff;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.38);
+  animation: fxStampPop 1320ms cubic-bezier(0.18, 0.92, 0.3, 1.08) forwards;
+}
+.fx-stamp-red { background: linear-gradient(135deg, #f43f5e, #dc2626); }
+.fx-stamp-yellow, .fx-stamp-gold { background: linear-gradient(135deg, #f59e0b, #eab308); color: #271a03; }
+.fx-stamp-green { background: linear-gradient(135deg, #10b981, #16a34a); }
+.fx-stamp-blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+.fx-stamp-purple { background: linear-gradient(135deg, #a855f7, #6d28d9); }
+.fx-stamp-icon { font-size: 38px; line-height: 1; }
+.fx-stamp-title { font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 900; letter-spacing: 0.03em; }
+.fx-stamp-sub { font-size: 13px; font-weight: 800; opacity: 0.92; }
+@keyframes fxStampPop {
+  0% { transform: translate(-50%, -50%) scale(0.35); opacity: 0; }
+  22% { transform: translate(-50%, -50%) scale(1.12); opacity: 1; }
+  76% { transform: translate(-50%, -54%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -72%) scale(0.88); opacity: 0; }
+}
+
+/* Victory Confetti */
+.fx-confetti {
+  position: fixed;
+  top: -20px;
+  width: 11px;
+  height: 18px;
+  border-radius: 3px;
+  animation: fxConfettiFall 2.8s linear forwards;
+}
+@keyframes fxConfettiFall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(var(--drift), 108vh, 0) rotate(720deg); opacity: 0; }
+}
