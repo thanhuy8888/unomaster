@@ -252,7 +252,7 @@
       <section class="entry-grid">
         <div class="hero-panel">
           <div class="hero-top">
-            <span class="eyebrow">Node.js Real-time • 2 Game Bài Đỉnh Cao</span>
+            <span class="eyebrow">🎴 Chơi Trực Tuyến • 2 Game Bài Đỉnh Cao</span>
             <img src="/banner.svg" alt="UnoMaster Banner" class="hero-banner" />
             <h1>UnoMaster</h1>
             <p class="hero-sub">Chơi <strong>UNO Full Extension +10</strong> rực rỡ vui tươi &amp; <strong>Tấn Las Vegas</strong> cổ điển siêu mượt theo thời gian thực cùng bạn bè hoặc Bot AI.</p>
@@ -364,7 +364,7 @@
         <div class="room-title">
           <h1 class="brand-logo">🎴 UnoMaster</h1>
           <span class="conn-pill ${state.connected ? 'on' : 'off'}">
-            <i class="dot"></i>${state.connected ? 'Real-time Online' : 'Đang kết nối...'}
+            <i class="dot"></i>${state.connected ? 'Đang trực tuyến' : 'Đang kết nối...'}
           </span>
         </div>
         <div class="button-row">
