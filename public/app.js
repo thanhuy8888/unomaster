@@ -88,6 +88,9 @@
   /* ── REST Auth API ──────────────────────────────────────────────────── */
 
   async function apiAuth(endpoint, payload = null) {
+    if (window.location.protocol === 'file:') {
+      return { ok: false, message: 'Hãy mở qua http://localhost:3000 (chạy npm start), không mở trực tiếp file HTML.' };
+    }
     try {
       const opts = {
         method: payload ? 'POST' : 'GET',
@@ -101,10 +104,10 @@
       try {
         return JSON.parse(text);
       } catch {
-        return { ok: false, message: `Máy chủ phản hồi lỗi (HTTP ${res.status}).` };
+        return { ok: false, message: `Máy chủ phản hồi lỗi (HTTP ${res.status}). Đợi 10 giây rồi thử lại.` };
       }
     } catch {
-      return { ok: false, message: 'Không kết nối được máy chủ. Vui lòng thử lại.' };
+      return { ok: false, message: 'Không kết nối được máy chủ (server đang khởi động lại hoặc chưa chạy). Đợi vài giây rồi thử lại.' };
     }
   }
 

@@ -485,12 +485,11 @@ function createServerApp() {
 }
 
 if (require.main === module) {
-  auth.initDb().then(() => {
-    const { server } = createServerApp();
-    server.listen(PORT, '0.0.0.0', () => {
-      console.log(
-        `\n🃏🔥 UnoMaster (UNO Full +10 & Tấn Las Vegas) [DB: ${auth.getDbStatus()}] đang chạy tại: http://localhost:${PORT}\n`
-      );
+  const { server } = createServerApp();
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`\n🃏🔥 UnoMaster đang chạy tại: http://localhost:${PORT}`);
+    auth.initDb().then((mode) => {
+      console.log(`[DB] Chế độ lưu trữ hiện tại: ${mode}`);
     });
   });
 }

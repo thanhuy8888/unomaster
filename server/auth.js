@@ -122,7 +122,7 @@ async function initDb() {
           ssl: isLocalDb ? false : { rejectUnauthorized: false },
           max: 10,
           idleTimeoutMillis: 25000,
-          connectionTimeoutMillis: 12000,
+          connectionTimeoutMillis: 6000,
         });
 
         // Prevent unhandled error crashes when Supabase/Neon pooler drops idle sockets
@@ -130,16 +130,27 @@ async function initDb() {
           console.error('[DB] Idle client error:', err.message);
         });
 
-        await pool.query(`
-          CREATE TABLE IF NOT EXISTS accounts (
-            id VARCHAR(32) PRIMARY KEY,
-            username VARCHAR(24) NOT NULL UNIQUE,
-            display_name VARCHAR(18) NOT NULL,
-            salt VARCHAR(32) NOT NULL,
-            password_hash VARCHAR(64) NOT NULL,
-            created_at BIGINT NOT NULL
-          );
-        `);
+        const withTimeout = (promise, ms) =>
+          Promise.race([
+            promise,
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error(`PostgreSQL timeout sau ${ms}ms`)), ms)
+            ),
+          ]);
+
+        await withTimeout(
+          pool.query(`
+            CREATE TABLE IF NOT EXISTS accounts (
+              id VARCHAR(32) PRIMARY KEY,
+              username VARCHAR(24) NOT NULL UNIQUE,
+              display_name VARCHAR(18) NOT NULL,
+              salt VARCHAR(32) NOT NULL,
+              password_hash VARCHAR(64) NOT NULL,
+              created_at BIGINT NOT NULL
+            );
+          `),
+          7000
+        );
 
         await pool.query(`
           CREATE TABLE IF NOT EXISTS sessions (
