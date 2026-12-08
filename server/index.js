@@ -60,7 +60,12 @@ function createServerApp() {
   });
 
   app.get('/healthz', (_req, res) => {
-    res.json({ ok: true, uptime: process.uptime(), rooms: rooms.listPublicRooms().length });
+    res.json({
+      ok: true,
+      db: auth.getDbStatus(),
+      uptime: process.uptime(),
+      rooms: rooms.listPublicRooms().length,
+    });
   });
 
   app.use(express.json({ limit: '64kb' }));
@@ -73,20 +78,24 @@ function createServerApp() {
 
   /* ── REST Auth Endpoints ──────────────────────────────────────────── */
 
-  app.get('/api/auth/me', (req, res) => {
-    const cookies = parseCookies(req.headers.cookie);
-    const token = cookies[COOKIE_NAME] || req.headers['x-auth-token'] || '';
-    const acc = auth.getAccountByToken(token);
-    res.json({
-      ok: true,
-      account: acc ? auth.publicAccount(acc) : null,
-      token: acc ? token : null,
-    });
+  app.get('/api/auth/me', async (req, res) => {
+    try {
+      const cookies = parseCookies(req.headers.cookie);
+      const token = cookies[COOKIE_NAME] || req.headers['x-auth-token'] || '';
+      const acc = await auth.getAccountByToken(token);
+      res.json({
+        ok: true,
+        account: acc ? auth.publicAccount(acc) : null,
+        token: acc ? token : null,
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, message: 'Lỗi máy chủ khi kiểm tra đăng nhập.' });
+    }
   });
 
-  app.post('/api/auth/register', (req, res) => {
+  app.post('/api/auth/register', async (req, res) => {
     try {
-      const { account, token } = auth.register(req.body || {});
+      const { account, token } = await auth.register(req.body || {});
       setTokenCookie(res, token, req);
       res.json({ ok: true, account, token });
     } catch (err) {
@@ -94,9 +103,9 @@ function createServerApp() {
     }
   });
 
-  app.post('/api/auth/login', (req, res) => {
+  app.post('/api/auth/login', async (req, res) => {
     try {
-      const { account, token } = auth.login(req.body || {});
+      const { account, token } = await auth.login(req.body || {});
       setTokenCookie(res, token, req);
       res.json({ ok: true, account, token });
     } catch (err) {
@@ -104,9 +113,9 @@ function createServerApp() {
     }
   });
 
-  app.post('/api/auth/guest', (req, res) => {
+  app.post('/api/auth/guest', async (req, res) => {
     try {
-      const { account, token } = auth.loginGuest(req.body || {});
+      const { account, token } = await auth.loginGuest(req.body || {});
       setTokenCookie(res, token, req);
       res.json({ ok: true, account, token });
     } catch (err) {
@@ -114,12 +123,17 @@ function createServerApp() {
     }
   });
 
-  app.post('/api/auth/logout', (req, res) => {
-    const cookies = parseCookies(req.headers.cookie);
-    const token = cookies[COOKIE_NAME] || req.headers['x-auth-token'] || '';
-    auth.destroySession(token);
-    clearTokenCookie(res, req);
-    res.json({ ok: true });
+  app.post('/api/auth/logout', async (req, res) => {
+    try {
+      const cookies = parseCookies(req.headers.cookie);
+      const token = cookies[COOKIE_NAME] || req.headers['x-auth-token'] || '';
+      await auth.destroySession(token);
+      clearTokenCookie(res, req);
+      res.json({ ok: true });
+    } catch {
+      clearTokenCookie(res, req);
+      res.json({ ok: true });
+    }
   });
 
   /* ── Socket.IO Real-time Multiplayer ──────────────────────────────── */
@@ -153,16 +167,20 @@ function createServerApp() {
     });
   }
 
-  io.use((socket, next) => {
-    const cookies = parseCookies(socket.handshake.headers.cookie);
-    const token = socket.handshake.auth?.token || cookies[COOKIE_NAME] || '';
-    const acc = auth.getAccountByToken(token);
-    if (!acc) {
-      return next(new Error('UNAUTHORIZED'));
+  io.use(async (socket, next) => {
+    try {
+      const cookies = parseCookies(socket.handshake.headers.cookie);
+      const token = socket.handshake.auth?.token || cookies[COOKIE_NAME] || '';
+      const acc = await auth.getAccountByToken(token);
+      if (!acc) {
+        return next(new Error('UNAUTHORIZED'));
+      }
+      socket.data.account = auth.publicAccount(acc);
+      socket.data.roomId = null;
+      next();
+    } catch {
+      next(new Error('UNAUTHORIZED'));
     }
-    socket.data.account = auth.publicAccount(acc);
-    socket.data.roomId = null;
-    next();
   });
 
   io.on('connection', (socket) => {
@@ -465,9 +483,13 @@ function createServerApp() {
 }
 
 if (require.main === module) {
-  const { server } = createServerApp();
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`\n🃏🔥 UnoMaster (UNO Full +10 & Tấn Las Vegas) đang chạy tại: http://localhost:${PORT}\n`);
+  auth.initDb().then(() => {
+    const { server } = createServerApp();
+    server.listen(PORT, '0.0.0.0', () => {
+      console.log(
+        `\n🃏🔥 UnoMaster (UNO Full +10 & Tấn Las Vegas) [DB: ${auth.getDbStatus()}] đang chạy tại: http://localhost:${PORT}\n`
+      );
+    });
   });
 }
 

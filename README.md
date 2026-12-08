@@ -23,21 +23,17 @@ npm start
 Mở trình duyệt tại: `http://localhost:3000`
 *(Tài khoản mặc định: `admin` / `123`, hoặc dùng nút **⚡ Chơi nhanh**)*
 
-## 🌐 Deploy miễn phí lên Render (Khuyên dùng — hỗ trợ WebSocket / Socket.IO 100%)
+## 🌐 Deploy miễn phí lên Render (kèm Database PostgreSQL lưu vĩnh viễn)
 
-Dự án đã có sẵn file cấu hình `render.yaml` (khu vực Singapore ping thấp cho Việt Nam) và endpoint kiểm tra `/healthz`.
+Dự án đã cấu hình sẵn **PostgreSQL** (`DATABASE_URL`) trong `render.yaml` để lưu vĩnh viễn tài khoản và phiên đăng nhập (tự tạo bảng `accounts` và `sessions` khi khởi động).
 
-1. Đẩy thư mục dự án lên một repo **GitHub**:
-   ```powershell
-   git init
-   git add .
-   git commit -m "Vegas Card Hub: Tan Vegas + UNO Full +10"
-   git branch -M main
-   git remote add origin https://github.com/<TEN-CUA-BAN>/<TEN-REPO>.git
-   git push -u origin main
-   ```
-2. Đăng nhập [render.com](https://render.com) bằng GitHub → chọn **New +** → **Blueprint** → chọn repo vừa tạo.
-3. Render sẽ tự đọc `render.yaml` và bấm **Apply** là xong (~1 phút có link `https://vegas-card-hub.onrender.com` để gửi bạn bè chơi!).
+1. Đẩy code lên GitHub (`git push -u origin main`).
+2. Vào [render.com](https://render.com) → **New +** → **Blueprint** → chọn repo → bấm **Apply** (tự tạo Web Service + PostgreSQL miễn phí).
+3. Nếu bạn đã tạo Web Service sẵn (chưa tạo qua Blueprint):
+   - Tạo 1 **PostgreSQL** miễn phí trên Render (hoặc [neon.tech](https://neon.tech) / [supabase.com](https://supabase.com) — miễn phí vĩnh viễn không hết hạn sau 30 ngày).
+   - Copy chuỗi kết nối (`Internal Database URL` trên Render hoặc `Connection String` trên Neon/Supabase).
+   - Vào Web Service trên Render → **Environment** → thêm biến `DATABASE_URL` = chuỗi vừa copy → **Save Changes**.
+   - Kiểm tra tại `https://<ten-web-cua-ban>.onrender.com/healthz` — nếu hiện `"db": "postgres"` là đã kết nối database thành công!
 
 ## 🚂 Hoặc deploy lên Railway
 
