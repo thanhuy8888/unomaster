@@ -1,0 +1,18 @@
+{
+  "name": "vegas-card-hub",
+  "version": "2.0.0",
+  "description": "Tấn Vegas & UNO Full Extension +10 — Real-time multiplayer card games powered by Node.js & Socket.IO",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
