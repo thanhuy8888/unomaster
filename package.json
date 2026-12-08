@@ -1,7 +1,7 @@
 {
-  "name": "vegas-card-hub",
-  "version": "2.0.0",
-  "description": "Tấn Vegas & UNO Full Extension +10 — Real-time multiplayer card games powered by Node.js & Socket.IO",
+  "name": "unomaster",
+  "version": "2.1.0",
+  "description": "UnoMaster — UNO Full Extension +10 & Tấn Las Vegas real-time multiplayer card games",
   "main": "server/index.js",
   "engines": {
     "node": ">=20.0.0"

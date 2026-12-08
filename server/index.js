@@ -467,7 +467,7 @@ function createServerApp() {
 if (require.main === module) {
   const { server } = createServerApp();
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`\n🃏🔥 Vegas Card Hub (Tấn Vegas + UNO Full +10) đang chạy tại: http://localhost:${PORT}\n`);
+    console.log(`\n🃏🔥 UnoMaster (UNO Full +10 & Tấn Las Vegas) đang chạy tại: http://localhost:${PORT}\n`);
   });
 }
 

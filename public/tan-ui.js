@@ -271,7 +271,7 @@ window.TanUI = (() => {
     return `
       <header class="topbar">
         <div class="room-title">
-          <span class="game-badge badge-tan">🃏 TẤN VEGAS</span>
+          <span class="game-badge badge-tan">🃏 TẤN LAS VEGAS</span>
           <span class="pill pill-code">Bàn ${esc(room.id)}</span>
           <span class="pill">${modeBadge}</span>
         </div>

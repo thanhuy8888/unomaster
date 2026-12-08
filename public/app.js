@@ -9,7 +9,7 @@
     socket: null,
     connected: false,
     authTab: 'login', // 'login' | 'register' | 'guest'
-    selectedGame: localStorage.getItem('vegas.game') === 'uno' ? 'uno' : 'tan',
+    selectedGame: localStorage.getItem('unomaster.game') === 'tan' ? 'tan' : 'uno',
     // Tấn create options
     tanPlayerCount: [2, 3, 4].includes(Number(localStorage.getItem('tan.playerCount')))
       ? Number(localStorage.getItem('tan.playerCount'))
@@ -252,10 +252,10 @@
       <section class="entry-grid">
         <div class="hero-panel">
           <div class="hero-top">
-            <span class="eyebrow">Node.js Real-time • 2 Games in 1</span>
-            <img src="/banner.jpg" alt="Vegas Card Hub Banner" class="hero-banner" onerror="this.style.display='none'" />
-            <h1>Vegas Card Hub</h1>
-            <p class="hero-sub">Chơi <strong>Tấn Vegas</strong> kinh điển &amp; <strong>UNO Full Extension +10</strong> siêu mượt theo thời gian thực cùng bạn bè hoặc Bot AI.</p>
+            <span class="eyebrow">Node.js Real-time • 2 Game Bài Đỉnh Cao</span>
+            <img src="/banner.svg" alt="UnoMaster Banner" class="hero-banner" />
+            <h1>UnoMaster</h1>
+            <p class="hero-sub">Chơi <strong>UNO Full Extension +10</strong> rực rỡ vui tươi &amp; <strong>Tấn Las Vegas</strong> cổ điển siêu mượt theo thời gian thực cùng bạn bè hoặc Bot AI.</p>
           </div>
           <div class="hero-showcase" aria-hidden="true">
             ${window.TanUI.cardHtml({ id: 'AH', rank: 'A', suit: 'H' }, { className: 'showcase-c1' }, 'H')}
@@ -362,7 +362,7 @@
     app.innerHTML = `
       <header class="topbar hub-topbar">
         <div class="room-title">
-          <h1 class="brand-logo">🃏 Vegas Card Hub</h1>
+          <h1 class="brand-logo">🎴 UnoMaster</h1>
           <span class="conn-pill ${state.connected ? 'on' : 'off'}">
             <i class="dot"></i>${state.connected ? 'Real-time Online' : 'Đang kết nối...'}
           </span>
@@ -375,28 +375,28 @@
       </header>
 
       <section class="hub-selector">
-        <button type="button" class="game-card gc-tan ${g === 'tan' ? 'selected' : ''}" data-select-game="tan">
-          <div class="gc-icon">🃏</div>
-          <div class="gc-body">
-            <div class="gc-title">Tấn Vegas</div>
-            <div class="gc-desc">Bài Tấn cổ điển 2–4 người • Chéo cánh, soi bài đồng đội &amp; Gửi bài</div>
-          </div>
-          <span class="gc-check">${g === 'tan' ? '✓ Đang chọn' : 'Chọn'}</span>
-        </button>
-
         <button type="button" class="game-card gc-uno ${g === 'uno' ? 'selected' : ''}" data-select-game="uno">
           <div class="gc-icon">🔥</div>
           <div class="gc-body">
-            <div class="gc-title">UNO Full Extension +10 <span class="new-pill">MỚI</span></div>
-            <div class="gc-desc">No Mercy 2–8 người • Cộng dồn +2/+4/+6/+10 • Bỏ hết • 7-0 • 25 lá loại</div>
+            <div class="gc-title">UNO Full Extension +10 <span class="new-pill">HOT</span></div>
+            <div class="gc-desc">Vui tươi, rực rỡ • 2–8 người • Cộng dồn +2/+4/+6/+10 • Bỏ hết • 7-0 • 25 lá loại</div>
           </div>
           <span class="gc-check">${g === 'uno' ? '✓ Đang chọn' : 'Chọn'}</span>
+        </button>
+
+        <button type="button" class="game-card gc-tan ${g === 'tan' ? 'selected' : ''}" data-select-game="tan">
+          <div class="gc-icon">🃏</div>
+          <div class="gc-body">
+            <div class="gc-title">Tấn Las Vegas</div>
+            <div class="gc-desc">Phong cách bàn bài Las Vegas • 2–4 người • Chéo cánh, soi bài đồng đội &amp; Gửi bài</div>
+          </div>
+          <span class="gc-check">${g === 'tan' ? '✓ Đang chọn' : 'Chọn'}</span>
         </button>
       </section>
 
       <section class="hub-grid">
         <div class="glass-panel">
-          <h2 class="section-title">${g === 'uno' ? '🔥 Tạo bàn UNO Full +10' : '🃏 Tạo bàn Tấn Vegas'}</h2>
+          <h2 class="section-title">${g === 'uno' ? '🔥 Tạo bàn UNO Full +10' : '🃏 Tạo bàn Tấn Las Vegas'}</h2>
 
           ${g === 'tan' ? `
             <form id="create-tan-form" class="form-stack">
@@ -415,7 +415,7 @@
                   </div>
                 </div>
               ` : ''}
-              <button class="btn btn-primary btn-lg" type="submit">🃏 Mở bàn Tấn Vegas</button>
+              <button class="btn btn-primary btn-lg" type="submit">🃏 Mở bàn Tấn Las Vegas</button>
             </form>
           ` : `
             <form id="create-uno-form" class="form-stack">
@@ -502,7 +502,7 @@
     document.querySelectorAll('[data-select-game]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.selectedGame = btn.dataset.selectGame;
-        localStorage.setItem('vegas.game', state.selectedGame);
+        localStorage.setItem('unomaster.game', state.selectedGame);
         state.notice = '';
         render(true);
       });
@@ -610,7 +610,7 @@
     app.innerHTML = `
       <header class="topbar">
         <div class="room-title">
-          <span class="game-badge ${isUno ? 'badge-uno' : 'badge-tan'}">${isUno ? '🔥 UNO +10' : '🃏 TẤN VEGAS'}</span>
+          <span class="game-badge ${isUno ? 'badge-uno' : 'badge-tan'}">${isUno ? '🔥 UNO +10' : '🃏 TẤN LAS VEGAS'}</span>
           <span class="pill pill-code">Bàn ${esc(room.id)}</span>
           <span class="pill">${room.players.length}/${capacity} người</span>
         </div>
@@ -624,7 +624,7 @@
       <section class="glass-panel lobby-box">
         <div class="lobby-head">
           <div>
-            <h2>Phòng chờ ${isUno ? 'UNO Full Extension +10' : 'Tấn Vegas'}</h2>
+            <h2>Phòng chờ ${isUno ? 'UNO Full Extension +10' : 'Tấn Las Vegas'}</h2>
             <p class="lobby-sub">${esc(modeDesc)}</p>
           </div>
           <div class="table-code-box" id="copy-code-box" title="Bấm để sao chép mã bàn">
@@ -750,6 +750,16 @@
     });
   }
 
+  function applyBodyTheme(screen) {
+    let theme = 'theme-hub';
+    if (screen === 'lobby' || screen === 'game') {
+      theme = state.room?.gameType === 'tan' ? 'theme-tan' : 'theme-uno';
+    } else if (screen === 'hub' && state.selectedGame === 'tan') {
+      theme = 'theme-hub-tan';
+    }
+    document.body.className = theme;
+  }
+
   function render(force = false) {
     let screen = 'auth';
     if (state.account) {
@@ -757,6 +767,8 @@
       else if (state.room.state === 'lobby') screen = 'lobby';
       else screen = 'game';
     }
+
+    applyBodyTheme(screen);
 
     if (!force && state._lastRenderedKey === screen) return;
     state._lastRenderedKey = screen;

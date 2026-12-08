@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: vegas-card-hub
+    name: unomaster
     runtime: node
     plan: free
     region: singapore

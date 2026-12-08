@@ -1,6 +1,6 @@
-# 🃏🔥 Vegas Card Hub (Node.js + Socket.IO)
+# 🎴 UnoMaster (UNO Full +10 & Tấn Las Vegas)
 
-Nền tảng game bài online thời gian thực chạy bằng **Node.js + Express + Socket.IO**, mượt mà không độ trễ, tích hợp **2 phân hệ game**:
+Nền tảng game bài online thời gian thực chạy bằng **Node.js + Express + Socket.IO**, giao diện tươi sáng cho **UNO +10** và theme **Las Vegas** cho **Tấn**:
 
 1. **🃏 Tấn Vegas** (2–4 người)
    - Hỗ trợ bàn 2, 3, 4 người; chế độ 4 người **Chéo cánh** (soi bài đồng đội & **Gửi bài**) hoặc **Cá nhân**.

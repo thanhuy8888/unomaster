@@ -21,7 +21,7 @@ test('HTTP Server: serves frontend assets and handles guest + register/login aut
     const htmlRes = await fetch(`${base}/`);
     assert.equal(htmlRes.status, 200);
     const html = await htmlRes.text();
-    assert.ok(html.includes('Vegas Card Hub'));
+    assert.ok(html.includes('UnoMaster'));
     assert.ok(html.includes('/uno-ui.js'));
 
     // 2. Guest login
